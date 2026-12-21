@@ -1,76 +1,583 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Check, ChevronDown,
-  Layers3, Menu, MoveUpRight, Plus, Ruler, ShieldCheck, Sparkles, X
+  ArrowRight, ArrowUpRight, Menu, X, Search, Plus, Mail, MapPin, Building2,
+  Home, Layers, ShieldCheck, Ruler, Send
 } from "lucide-react";
 
-const systems = [
-  { id:"lift", no:"01", name:"Lift & slide", type:"DOOR SYSTEM", copy:"Large glazed panels meet a considered, effortless opening movement. A strong candidate for terraces, decks and wide living-room openings.", image:"https://pgaluminium-jhb.com/wp-content/uploads/2020/06/IMG_4788-1.jpg", spec:"Large-format glazed openings" },
-  { id:"sliding", no:"02", name:"Sliding windows", type:"WINDOW SYSTEM", copy:"A space-saving format with horizontal movement, suited to rooms where clear circulation and generous daylight matter.", image:"https://fivestarsdoors.com/cdn/shop/files/aluminum-slidingwindow-black-color-1.jpg?v=1775587748&width=1445", spec:"Horizontal sliding operation" },
-  { id:"casement", no:"03", name:"Casement windows", type:"WINDOW SYSTEM", copy:"Side-hung or top-hung configurations for controlled ventilation, practical access and a familiar architectural expression.", image:"https://images.helloartisan.com/forward/file/d/a/9/c/76b137ec54b67d256aed1b661fb62ba66504c9ad/adobe-express-file-1.jpg", spec:"Side-hung / top-hung options" },
-  { id:"fold", no:"04", name:"Folding doors", type:"DOOR SYSTEM", copy:"Multiple panels stack to one or both sides to create a broad connection between indoor and outdoor environments.", image:"https://www.helleux.fr/media/baie_repliable_aluminium.jpg", spec:"Multi-panel folding configuration" },
-  { id:"fixed", no:"05", name:"Fixed glazing", type:"GLAZING SYSTEM", copy:"A quiet frame around the view. Fixed panels bring daylight into stairwells, double-height spaces and feature elevations.", image:"https://imrnrwxhmork5q.leadongcdn.com/cloud/ljBqkKmlSRrjknrmnokq/Sch-co-FWS-60-HI-High-Insulated-fa-ade-system2.jpg", spec:"Non-opening glazed panels" },
-  { id:"facade", no:"06", name:"Architectural façade", type:"FACADE SYSTEM", copy:"A coordinated façade conversation for commercial and larger developments, assessed against project-specific requirements.", image:"https://paris-aluminum.com/wp-content/uploads/2023/11/SL50_630x630.png", spec:"Project-specific façade enquiry" }
+type Category = {
+  id: string;
+  number: string;
+  title: string;
+  division: "Architectural systems" | "Glass solutions" | "Interiors" | "Commercial";
+  short: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  use: string;
+  consider: string;
+  options: string[];
+  featured?: boolean;
+};
+
+const categories: Category[] = [
+  {
+    id: "windows", number: "01", title: "Aluminium window systems",
+    division: "Architectural systems",
+    short: "Frame the view. Control light, airflow and the way each room opens.",
+    description: "Explore opening styles for homes, apartments and commercial buildings—from everyday sliding windows to slim-profile and specialised glazed configurations.",
+    image: "https://homedoorsllc.com/cdn/shop/files/IMG_6025.jpg?v=1775755306",
+    imageAlt: "Black aluminium casement window installed in a modern exterior wall",
+    use: "Bedrooms, living rooms, kitchens, offices, high-rise apartments and feature elevations.",
+    consider: "Opening direction, dimensions, wind exposure, drainage, mesh provision, glass build-up, sealing and hardware.",
+    options: [
+      "Sliding windows", "Casement / openable windows", "Fixed glass windows", "Tilt & turn windows",
+      "Slide & fold windows", "Top-hung windows", "Bottom-hung windows", "Combination windows",
+      "Slim-profile windows", "Corner glass windows", "Acoustic / sound-control windows",
+      "Thermal-break aluminium windows", "Double-glazed units (DGU)", "Triple-glazed units"
+    ],
+    featured: true
+  },
+  {
+    id: "balconies", number: "02", title: "Balcony & railing systems",
+    division: "Glass solutions",
+    short: "Make balconies feel open, safe and visually connected to the outdoors.",
+    description: "Balustrade and balcony glazing choices for terraces, apartment balconies, stair edges and outdoor living areas.",
+    image: "https://lumon.com/wp-content/uploads/2025/04/Lazurowa-010-1-web-1024x766.avif",
+    imageAlt: "Clear glass balustrade installed along a contemporary terrace",
+    use: "Balconies, terraces, staircases, decks, galleries and outdoor hospitality spaces.",
+    consider: "Applicable safety requirements, fixing method, edge protection, glass specification, drainage and maintenance access.",
+    options: [
+      "Frameless glass railings", "Aluminium glass railings", "Stainless-steel glass railings",
+      "Toughened glass railings", "Laminated glass railings", "French balcony systems",
+      "Glass balcony enclosures", "Sliding balcony glazing", "Balcony sliding doors",
+      "Folding balcony systems", "Glass canopy systems"
+    ]
+  },
+  {
+    id: "partitions", number: "03", title: "Glass & aluminium partitions",
+    division: "Glass solutions",
+    short: "Create private zones without closing off light or sightlines.",
+    description: "Interior glazed dividers and framed partition systems for workplaces, meeting rooms, retail spaces and modern homes.",
+    image: "https://www.kontesta.lt/content/Aliuminio-ir-stiklo-pertvaros.webp",
+    imageAlt: "Full-height black aluminium and glass partition enclosing an office meeting room",
+    use: "Office cabins, conference rooms, reception areas, studios, retail and residential interiors.",
+    consider: "Privacy level, sound-control target, frame style, door operation, glass type and floor-to-ceiling conditions.",
+    options: [
+      "Frameless glass partitions", "Aluminium-frame partitions", "Full-height glass partitions",
+      "Double-glazed partitions", "Acoustic glass partitions", "Frosted glass partitions",
+      "Fluted glass partitions", "Decorative glass partitions", "Office cabin partitions",
+      "Movable / operable partitions", "Sliding glass partitions", "Folding partitions",
+      "Conference-room partitions"
+    ],
+    featured: true
+  },
+  {
+    id: "doors", number: "04", title: "Aluminium & glass door systems",
+    division: "Architectural systems",
+    short: "Choose the right movement for entrances, balconies and wide openings.",
+    description: "Door systems in sliding, hinged, folding and pivot formats for residential and commercial applications.",
+    image: "https://images.thdstatic.com/productImages/adca4b10-e06b-4f6a-b950-9b9337797c92/svn/matte-black-atvio-patio-doors-bfo9680i3r1-64_600.jpg",
+    imageAlt: "Black framed aluminium folding patio doors opening onto a terrace",
+    use: "Main entrances, patios, balconies, garden openings, offices, shops and internal divisions.",
+    consider: "Clear opening, panel weight, threshold, locking, access control, stacking space and traffic frequency.",
+    options: [
+      "Sliding doors", "Slim sliding doors", "Lift & slide doors", "Slide & fold doors",
+      "Casement doors", "French doors", "Pivot doors", "Automatic sliding doors",
+      "Frameless glass doors", "Office glass doors", "Aluminium-panel doors",
+      "Heavy-duty entrance doors", "Balcony doors", "Multi-track sliding doors"
+    ],
+    featured: true
+  },
+  {
+    id: "office", number: "05", title: "Office layout & commercial spaces",
+    division: "Commercial",
+    short: "Plan cabins, collaborative areas and reception spaces as one system.",
+    description: "A coordinated range of glazed enclosures, work zones, doors and storage for professional work environments.",
+    image: "https://www.bkare-mimarlik.com/assets/project-office.jpg",
+    imageAlt: "Contemporary office meeting room surrounded by black framed glass partitions",
+    use: "Corporate offices, clinics, studios, co-working spaces, retail and hospitality.",
+    consider: "Team size, privacy, acoustics, circulation, IT and electrical services, storage and future reconfiguration.",
+    options: [
+      "Executive cabins", "Glass office cabins", "Workstation partitions", "Open office layouts",
+      "Conference rooms", "Meeting-room glass partitions", "Reception areas",
+      "Aluminium & glass office doors", "Office storage units", "Custom office furniture",
+      "Acoustic office systems", "Collaborative workspaces"
+    ],
+    featured: true
+  },
+  {
+    id: "kitchens", number: "06", title: "Modular kitchen solutions",
+    division: "Interiors",
+    short: "Plan layouts, finishes and storage around the way the kitchen is used.",
+    description: "Modular kitchen planning from compact straight layouts to larger island kitchens, with finish and storage choices to discuss.",
+    image: "https://static.wixstatic.com/media/fa9b34_181d06150b944aa6835fc87f98e7fc72~mv2.webp/v1/fill/w_1200%2Ch_800%2Cal_c%2Cq_85%2Cenc_avif%2Cquality_auto/fa9b34_181d06150b944aa6835fc87f98e7fc72~mv2.webp",
+    imageAlt: "Modern modular kitchen with central island, dark cabinetry, light wood and marble surfaces",
+    use: "Apartments, villas, builder floors and hospitality kitchens.",
+    consider: "Work triangle, plumbing and electrical points, appliance sizes, ventilation, storage needs, finish durability and site measurements.",
+    options: [
+      "L-shaped kitchens", "U-shaped kitchens", "Straight kitchens", "Parallel kitchens",
+      "Island kitchens", "Peninsula kitchens", "Open kitchens", "Handleless kitchens",
+      "Acrylic-finish kitchens", "PU-finish kitchens", "Laminate-finish kitchens",
+      "Veneer-finish kitchens", "Membrane-finish kitchens", "Glass-shutter kitchens",
+      "Aluminium-profile kitchens", "Modular kitchen accessories", "Kitchen pantry units",
+      "Tall units", "Pull-out storage", "Corner storage solutions"
+    ],
+    featured: true
+  },
+  {
+    id: "furniture", number: "07", title: "Modular furniture & storage",
+    division: "Interiors",
+    short: "Bring wardrobes, display, work and everyday storage into a coherent design.",
+    description: "Made-to-measure storage and furniture concepts that can be coordinated with the room palette, layout and functional requirements.",
+    image: "https://images.yybcdn.com/sites/98500/98947/1778889676914063314601996288.jpg",
+    imageAlt: "Walk-in wardrobe with fitted shelving, drawers, hanging rails and a central island",
+    use: "Bedrooms, dressing rooms, living rooms, studies, offices and utility areas.",
+    consider: "Room dimensions, storage habits, door swing or sliding clearance, ventilation, material finish and hardware.",
+    options: [
+      "Modular wardrobes", "Sliding-door wardrobes", "Walk-in wardrobes", "TV units",
+      "Display units", "Crockery units", "Bar units", "Study tables", "Bookshelves",
+      "Shoe racks", "Vanity units", "Dressing units", "Storage cabinets",
+      "Custom wall units", "Bedroom furniture", "Living-room furniture", "Office furniture"
+    ],
+    featured: true
+  },
+  {
+    id: "interior-doors", number: "08", title: "Interior & architectural doors",
+    division: "Interiors",
+    short: "Choose a door style that belongs to the architecture and interior palette.",
+    description: "A curated range of interior door formats, finishes and concealed-frame possibilities for residential and commercial interiors.",
+    image: "https://construct.md/public/products/bdc91a5b6e64615305d5f2fc29c69e91.png",
+    imageAlt: "Minimal oak veneer flush interior door with concealed frame in a contemporary interior",
+    use: "Bedrooms, bathrooms, passages, offices, hotels and feature entrances.",
+    consider: "Door size, swing, frame detail, moisture exposure, privacy, fire or acoustic requirements and finish sample.",
+    options: [
+      "Main entrance doors", "Flush doors", "Laminated doors", "Veneer doors", "PU-finish doors",
+      "Membrane doors", "WPC doors", "Glass doors", "Aluminium-frame doors", "Hidden-frame doors",
+      "Sliding pocket doors", "Folding doors", "Fire-rated doors", "Acoustic doors", "Designer doors"
+    ]
+  },
+  {
+    id: "facades", number: "09", title: "Architectural glass & façades",
+    division: "Architectural systems",
+    short: "Give commercial elevations a consistent language of aluminium and glass.",
+    description: "Glazed façade and external architectural elements for building envelopes, entrances, retail frontages and daylighting.",
+    image: "https://hennovatepvtltd.com/og-image.jpg",
+    imageAlt: "Modern commercial building with a blue glass and aluminium curtain wall facade",
+    use: "Commercial buildings, offices, institutions, showrooms and public-facing architecture.",
+    consider: "Structural design, wind loads, movement, thermal performance, fire strategy, drainage, access and local compliance.",
+    options: [
+      "Structural glazing", "Curtain-wall systems", "Spider glazing", "Aluminium composite panel (ACP) cladding",
+      "Glass façades", "Shopfront glazing", "Commercial building glazing", "Skylights",
+      "Glass canopies", "Glass louvres", "Decorative glass", "Toughened glass",
+      "Laminated glass", "Frosted glass", "Tinted glass", "Reflective glass"
+    ]
+  },
+  {
+    id: "special-glass", number: "10", title: "Special glass & exterior solutions",
+    division: "Glass solutions",
+    short: "Complete the detail with custom glass, shower, mirror and outdoor features.",
+    description: "Specialised glass applications and outdoor elements that complement the main window, door and interior packages.",
+    image: "https://www.kbauthority.com/images/W/471/90SL-48-40-CH_Glass_Warehouse_Polished_Chrome.jpg",
+    imageAlt: "Frameless glass shower enclosure with clear panels and chrome hardware in a modern bathroom",
+    use: "Bathrooms, staircases, terraces, outdoor living spaces, furniture and bespoke interiors.",
+    consider: "Glass safety, support and fixing details, edge treatment, water exposure, cleaning and installation access.",
+    options: [
+      "Staircase glass railings", "Shower glass enclosures", "Bathroom glass partitions",
+      "Glass shower doors", "Mirror work", "Decorative mirrors", "Glass shelves",
+      "Glass tabletops", "Aluminium louvres", "Pergolas", "Glass enclosures",
+      "Custom glass installations"
+    ]
+  }
 ];
 
-const galleryItems = [
-  {id:"01", category:"WINDOW SYSTEM", title:"Slim-frame sliding window", detail:"Installed black aluminium sliding window with wide glazed panels.", image:"https://fivestarsdoors.com/cdn/shop/files/aluminum-slidingwindow-black-color-1.jpg?v=1775587748&width=1445"},
-  {id:"02", category:"FACADE SYSTEM", title:"Curtain wall interface", detail:"Mullion, transom and glazing interface shown in a technical system cutaway.", image:"https://paris-aluminum.com/wp-content/uploads/2023/11/SL50_630x630.png"},
-  {id:"03", category:"WINDOW DETAIL", title:"Aluminium frame & track", detail:"Close-up reference of a sliding frame, sash and lower track detail.", image:"https://images.helloartisan.com/forward/file/d/a/9/c/76b137ec54b67d256aed1b661fb62ba66504c9ad/adobe-express-file-1.jpg"},
-  {id:"04", category:"FOLDING DOOR", title:"Multi-panel folding opening", detail:"Black aluminium folding panels opened to connect interior and garden.", image:"https://www.helleux.fr/media/baie_repliable_aluminium.jpg"},
-  {id:"05", category:"GLASS FACADE", title:"High-performance glazed façade", detail:"Full-height aluminium-framed glazing across a modern building elevation.", image:"https://imrnrwxhmork5q.leadongcdn.com/cloud/ljBqkKmlSRrjknrmnokq/Sch-co-FWS-60-HI-High-Insulated-fa-ade-system2.jpg"},
-  {id:"06", category:"SLIDING SYSTEM", title:"Large-format sliding opening", detail:"Installed dark aluminium slider with expansive clear glass panels.", image:"https://pgaluminium-jhb.com/wp-content/uploads/2020/06/IMG_4788-1.jpg"},
-  {id:"07", category:"PROFILE ENGINEERING", title:"Curtain wall profile section", detail:"Illustrative extrusion and glass interface, showing the structural profile geometry.", image:"https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=88"},
-  {id:"08", category:"SLIMLINE GLAZING", title:"Minimal glass and frame detail", detail:"Architectural glazing with a restrained aluminium frame profile.", image:"https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=88"},
-  {id:"09", category:"RESIDENTIAL SYSTEM", title:"Aluminium windows in use", detail:"A real-world residential window installation with dark aluminium frames.", image:"https://www.helleux.fr/media/baie_repliable_aluminium.jpg"}
+const gallery = [
+  { id: "A01", category: "Windows", name: "Casement window", image: categories[0].image, caption: "Hinged aluminium sash for controlled ventilation." },
+  { id: "A02", category: "Balconies", name: "Terrace glass railing", image: categories[1].image, caption: "Clear balustrade reference for an elevated terrace." },
+  { id: "A03", category: "Partitions", name: "Framed glass meeting room", image: categories[2].image, caption: "Full-height glazed office partition." },
+  { id: "A04", category: "Doors", name: "Folding patio door", image: categories[3].image, caption: "Multi-panel folding door opening to an outdoor space." },
+  { id: "A05", category: "Office", name: "Glass-walled meeting space", image: categories[4].image, caption: "Glazed office enclosure for collaborative work." },
+  { id: "A06", category: "Kitchens", name: "Island kitchen", image: categories[5].image, caption: "Contemporary kitchen layout with island and integrated storage." },
+  { id: "A07", category: "Furniture", name: "Walk-in wardrobe", image: categories[6].image, caption: "Fitted storage with hanging, shelving and drawers." },
+  { id: "A08", category: "Interior doors", name: "Flush veneer door", image: categories[7].image, caption: "Concealed-frame interior door with natural wood finish." },
+  { id: "A09", category: "Façades", name: "Glass curtain wall", image: categories[8].image, caption: "Glazed commercial elevation with aluminium framing." },
+  { id: "A10", category: "Glass", name: "Frameless shower enclosure", image: categories[9].image, caption: "Clear glass bathroom enclosure with metal hardware." }
 ];
 
-const profileParts = [
-  ["01","Outer frame","The perimeter extrusion fixed to the building opening."],
-  ["02","Sash / shutter","The moving frame that carries the glazed unit."],
-  ["03","Glazing pocket","The channel that accommodates the specified glass build-up."],
-  ["04","EPDM gasket","A compression seal used at designated contact points."],
-  ["05","Hardware zone","The interface for rollers, locks, handles or hinges."]
-];
-const faqs = [
-  ["Which aluminium system should I choose?","It depends on the opening size, operation, ventilation needs, exposure, glass specification and design intent. Share your drawings or a brief and the team can help identify a suitable direction."],
-  ["Can I choose a colour or finish?","Finish availability depends on the selected system and supplier process. Common design directions include powder-coated colours, anodised appearances and wood-look finishes; final samples should be approved before ordering."],
-  ["Do you work outside Jaipur?","INIZIO accepts project enquiries from across India. Site assessment, logistics, installation scope and serviceability are confirmed for each location."],
-  ["Can you help with glass and hardware selection?","Yes. Glass build-up, rollers, handles, locks, gaskets and other hardware should be coordinated with the system, opening size and project conditions."],
-  ["Are the images shown completed INIZIO projects?","The architectural imagery on this concept website is illustrative reference photography, not a claim of completed INIZIO installations. Verified project photographs can replace it as the portfolio develops."]
-];
-const finishes = [
-  {name:"Graphite",hex:"#343a38",code:"DARK / CONTEMPORARY"},
-  {name:"Champagne",hex:"#b9a17c",code:"WARM METALLIC"},
-  {name:"Natural silver",hex:"#aeb4b2",code:"ANODISED LOOK"},
-  {name:"Bronze",hex:"#6d5948",code:"EARTHEN METALLIC"},
-  {name:"Ivory",hex:"#e6e0d3",code:"SOFT NEUTRAL"},
-  {name:"Olive",hex:"#737b68",code:"ARCHITECTURAL COLOUR"}
-];
-function Brand(){return <a className="brand" href="#top"><span className="brand-symbol">I<span>/</span></span><span><b>INIZIO</b><small>ALUMINIUM SYSTEMS</small></span></a>}
-function Eyebrow({children}:{children:React.ReactNode}){return <div className="eyebrow"><i/>{children}</div>}
-function App(){
- const [menu,setMenu]=useState(false),[filter,setFilter]=useState("ALL"),[selected,setSelected]=useState("sliding"),[finish,setFinish]=useState(0),[faq,setFaq]=useState(0),[sent,setSent]=useState(false),[activeGallery,setActiveGallery]=useState<number|null>(null);
- const chosen=systems.find(s=>s.id===selected) || systems[1];
- const shown=useMemo(()=>systems.filter(s=>filter==="ALL"||s.type.includes(filter)),[filter]);
- function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const d=new FormData(e.currentTarget);const body=encodeURIComponent(`Name: ${d.get("name")}\nPhone: ${d.get("phone")}\nEmail: ${d.get("email")}\nCity: ${d.get("city")}\nProject: ${d.get("project")}\nSystem: ${d.get("system")}\nMessage: ${d.get("message")}`);window.location.href=`mailto:projects@inizio.in?subject=${encodeURIComponent("Project enquiry | INIZIO")}&body=${body}`;setSent(true)}
- return <><div className="topline">ARCHITECTURAL ALUMINIUM SYSTEMS <span>PROJECT ENQUIRIES · ALL INDIA</span></div>
- <header className="header" id="top"><Brand/><button className="mobile" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button><nav className={menu?"nav nav-open":"nav"}>{[["Systems","#systems"],["Gallery","#gallery"],["Engineering","#engineering"],["Applications","#applications"],["About","#about"]].map(([t,h])=><a href={h} onClick={()=>setMenu(false)}>{t}</a>)}<a className="nav-cta" href="#contact">Start a project <ArrowUpRight size={15}/></a></nav></header>
- <main>
- <section className="hero"><div className="hero-bg"/><div className="hero-overlay"/><div className="hero-copy"><Eyebrow>ENGINEERED OPENINGS · REFINED ARCHITECTURE</Eyebrow><h1>Make room<br/>for <em>light.</em></h1><p>Aluminium window, door and façade systems shaped around the way architecture is experienced.</p><div className="hero-buttons"><a className="btn btn-light" href="#systems">Explore systems <ArrowUpRight size={16}/></a><a className="underlink" href="#engineering">See how it works <ArrowDown size={15}/></a></div></div><div className="hero-index"><span>INIZIO / 001</span><span>FORM · FUNCTION · FINISH</span><span>SCROLL TO DISCOVER ↓</span></div><div className="hero-stamp">ARCHITECTURAL<br/><b>ALUMINIUM</b><br/>SYSTEMS / INDIA</div></section>
- <section className="manifesto section" id="about"><div className="side-label">01 / THE INIZIO IDEA</div><div className="manifesto-main"><p className="kicker">A BETTER CONNECTION BETWEEN SPACE AND THE OUTSIDE</p><h2>Not just a frame.<br/><em>A way to experience space.</em></h2><div className="manifesto-bottom"><p>INIZIO brings together aluminium systems for considered residential, hospitality and commercial spaces. We look beyond the opening itself — to the profile, movement, glass, hardware and finish that make the complete assembly work.</p><div className="manifesto-mark">I<span>/</span></div></div></div></section>
- <section className="systems section" id="systems"><div className="section-top"><div><Eyebrow>02 — THE SYSTEM COLLECTION</Eyebrow><h2>Designed around<br/><em>the opening.</em></h2></div><p>Explore a range of system directions. Final suitability, dimensions and performance depend on the project brief and approved technical specification.</p></div><div className="filters">{["ALL","WINDOW","DOOR","GLAZING","FACADE"].map(f=><button className={filter===f?"active":""} onClick={()=>setFilter(f)}>{f==="ALL"?"All systems":f.toLowerCase()}</button>)}</div><div className="system-grid">{shown.map(s=><article className="system-card" key={s.id}><button className="system-photo" onClick={()=>{setSelected(s.id);document.getElementById("explorer")?.scrollIntoView({behavior:"smooth"})}}><img src={s.image} alt={`${s.name} architectural reference`} loading="lazy"/><span>{s.no} <ArrowUpRight/></span></button><div className="system-meta"><span>{s.type}</span><span>{s.no} / 06</span></div><h3>{s.name}</h3><p>{s.copy}</p><button className="inline-link" onClick={()=>{setSelected(s.id);document.getElementById("explorer")?.scrollIntoView({behavior:"smooth"})}}>Explore system <ArrowRight size={14}/></button></article>)}</div><p className="note">Images are architectural reference photography. They are not represented as completed INIZIO projects or product-specific test evidence.</p></section>
- <section className="gallery-section section" id="gallery"><div className="gallery-heading"><div><Eyebrow>03 — THE INIZIO SYSTEM GALLERY</Eyebrow><h2>See the system.<br/><em>Feel the difference.</em></h2></div><p>A closer look at aluminium in architecture — from installed window and door systems to façade junctions, profiles and working details. Select any image to explore it.</p></div><div className="gallery-toolbar"><span>INIZIO / VISUAL SYSTEM LIBRARY</span><span>09 SELECTED REFERENCES <i>✳</i> PAN-INDIA ENQUIRIES</span></div><div className="gallery-grid">{galleryItems.map((item,i)=><button className={`gallery-card gallery-card-${i+1}`} key={item.id} onClick={()=>setActiveGallery(i)}><div className="gallery-image"><img src={item.image} alt={item.title} loading="lazy"/><span className="gallery-index">{item.id} / INIZIO</span><span className="gallery-plus"><Plus size={19}/></span></div><div className="gallery-card-meta"><span>{item.category}</span><b>{item.title}</b></div></button>)}</div><div className="gallery-foot"><span>ARCHITECTURE · PROFILES · HARDWARE · DETAIL</span><a href="#contact">Discuss a system with INIZIO <ArrowUpRight size={15}/></a></div><p className="note">Gallery photographs are illustrative third-party reference images used to explain aluminium system types and detailing. They are not presented as completed INIZIO projects, proprietary INIZIO products, or certified performance evidence. Replace with approved INIZIO project photography and product images before publication.</p></section>
- <section className="explorer section" id="explorer"><div className="explorer-heading"><Eyebrow>04 — INTERACTIVE SYSTEM EXPLORER</Eyebrow><h2>Choose a system.<br/><em>Understand the movement.</em></h2><p>Select a system to see its architectural application and a simplified explanation of its operation.</p></div><div className="explorer-layout"><div className="explorer-list">{systems.map(s=><button className={selected===s.id?"selected":""} onClick={()=>setSelected(s.id)}><span>{s.no}</span>{s.name}<ArrowUpRight size={15}/></button>)}</div><div className="explorer-view"><div className="explorer-image"><img src={chosen.image} alt={`${chosen.name} reference`} /><div className="image-label">SYSTEM STUDY / {chosen.no}</div></div><div className="explorer-description"><div><span className="kicker">{chosen.type}</span><h3>{chosen.name}</h3><p>{chosen.copy}</p></div><div className="movement-card"><span className="kicker">CONFIGURATION NOTE</span><b>{chosen.spec}</b><small>Indicative system category. Exact product series and performance to be confirmed.</small></div></div></div></div></section>
- <section className="engineering section" id="engineering"><div className="engineering-intro"><Eyebrow>05 — INSIDE THE EXTRUSION</Eyebrow><h2>Every millimetre<br/>has a <em>purpose.</em></h2><p>An aluminium system is an assembly of carefully coordinated components. This simplified profile study helps explain the parts that sit behind the finished frame.</p><div className="engineering-facts"><div><b>01</b><span>EXTRUDED<br/>ALUMINIUM</span></div><div><b>02</b><span>GLAZING &<br/>SEALING</span></div><div><b>03</b><span>HARDWARE &<br/>MOVEMENT</span></div></div></div><div className="profile-study"><div className="profile-top"><span>PROFILE ANATOMY / CONCEPTUAL SECTION</span><span>NOT TO SCALE</span></div><div className="profile-drawing"><svg viewBox="0 0 620 430" role="img" aria-label="Illustrative aluminium window frame cross-section"><defs><pattern id="metal" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#b9c1bc" strokeWidth=".7" opacity=".35"/></pattern></defs><path d="M105 75 H450 V125 H390 V170 H450 V355 H105 V305 H155 V125 H105Z" fill="#aeb7b2" stroke="#e5e7df" strokeWidth="3"/><path d="M120 90H435V110H375V185H435V340H120V320H170V110H120Z" fill="url(#metal)" stroke="#65716b" strokeWidth="2"/><path d="M205 110H270V320H205Z" fill="#7c8982" stroke="#e5e7df" strokeWidth="2"/><path d="M285 110H350V320H285Z" fill="#7c8982" stroke="#e5e7df" strokeWidth="2"/><path d="M270 110H285V320H270Z" fill="#d0c3a5" stroke="#e5e7df" strokeWidth="1.5"/><path d="M185 200H370V230H185Z" fill="#343d39" stroke="#d9ddd4" strokeWidth="2"/><path d="M190 205H365V225H190Z" fill="#9cb2b5" opacity=".8"/><path d="M155 125L70 70H25" stroke="#d6c5a3" strokeWidth="1.5" fill="none"/><path d="M390 170L510 130H590" stroke="#d6c5a3" strokeWidth="1.5" fill="none"/><path d="M285 215L510 270H590" stroke="#d6c5a3" strokeWidth="1.5" fill="none"/><path d="M205 300L85 365H25" stroke="#d6c5a3" strokeWidth="1.5" fill="none"/><g fill="#f2f0e8" fontSize="11" fontFamily="Arial"><text x="24" y="58">OUTER FRAME</text><text x="505" y="118">SASH ZONE</text><text x="505" y="258">GLAZING POCKET</text><text x="24" y="390">THERMAL / SEAL ZONE*</text></g><g fill="#d6c5a3"><circle cx="155" cy="125" r="4"/><circle cx="390" cy="170" r="4"/><circle cx="285" cy="215" r="4"/><circle cx="205" cy="300" r="4"/></g></svg><div className="drawing-caption">Illustrative cutaway · geometry varies by system and manufacturer</div></div><div className="profile-legend">{profileParts.map(p=><div><b>{p[0]}</b><span><strong>{p[1]}</strong><small>{p[2]}</small></span></div>)}</div></div></section>
- <section className="components section"><div className="section-top"><div><Eyebrow>06 — THE COMPONENTS</Eyebrow><h2>What makes a system<br/><em>work beautifully.</em></h2></div><p>The finished appearance is only one part of the story. Component selection influences movement, sealing, operation and long-term maintenance.</p></div><div className="component-grid"><article><div className="component-visual roller"><div className="track"><i/><i/><b/></div></div><span>01 / MOVEMENT</span><h3>Rollers & tracks</h3><p>Sliding assemblies rely on coordinated rollers and tracks. Capacity and configuration must match the panel and system specification.</p></article><article><div className="component-visual gasket"><div className="gasket-shape"/></div><span>02 / SEALING</span><h3>Gaskets & seals</h3><p>Elastomeric seals are placed at designated interfaces to help manage air, water and contact between components.</p></article><article><div className="component-visual handle"><div className="handle-shape"/></div><span>03 / OPERATION</span><h3>Handles & locks</h3><p>Hardware provides the user interface and locking function. Finish, handing and compatibility need to be coordinated.</p></article><article><div className="component-visual glass"><div className="glass-shape"/></div><span>04 / TRANSPARENCY</span><h3>Glass build-up</h3><p>Glass type and thickness are selected against span, safety, thermal, acoustic and project requirements.</p></article></div></section>
- <section className="applications section" id="applications"><div className="applications-head"><Eyebrow>07 — ARCHITECTURAL APPLICATIONS</Eyebrow><h2>Different places.<br/><em>Different possibilities.</em></h2><p>From compact urban homes to destination hospitality, aluminium systems help define the boundary between interior and exterior.</p></div><div className="application-grid"><article className="app-large"><img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=88" loading="lazy"/><div><span>01 / PRIVATE RESIDENCE</span><h3>Homes that open<br/>to the landscape.</h3></div></article><article><img src="https://images.unsplash.com/photo-1511818966892-d7d671e672a2?auto=format&fit=crop&w=1000&q=85" loading="lazy"/><div><span>02 / HOSPITALITY</span><h3>Resort & retreat</h3></div></article><article><img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1000&q=85" loading="lazy"/><div><span>03 / COMMERCIAL</span><h3>Workplace façades</h3></div></article><article><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85" loading="lazy"/><div><span>04 / URBAN LIVING</span><h3>High-rise residences</h3></div></article><article><img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1000&q=85" loading="lazy"/><div><span>05 / LEISURE</span><h3>Poolside & pavilions</h3></div></article></div><p className="note">Application imagery is inspirational reference photography. System suitability requires project-specific review.</p></section>
- <section className="finish-section section" id="finishes"><div className="finish-copy"><Eyebrow>08 — FINISH & MATERIAL PALETTE</Eyebrow><h2>Colour is part<br/>of the <em>architecture.</em></h2><p>Explore a palette of finish directions for early design conversations. Actual shade, texture, gloss level and availability must be confirmed using physical samples from the selected coating or finishing supplier.</p><div className="finish-selected"><span className="finish-swatch" style={{background:finishes[finish].hex}}/><div><b>{finishes[finish].name}</b><small>{finishes[finish].code}</small></div></div><div className="swatches">{finishes.map((f,i)=><button aria-label={`Select ${f.name} finish`} className={finish===i?"chosen":""} style={{background:f.hex}} onClick={()=>setFinish(i)}/>)}</div></div><div className="finish-image"><img src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1500&q=88" loading="lazy" alt="Architectural window and material finish reference"/><div className="finish-overlay" style={{background:finishes[finish].hex}}/><span>FINISH STUDY / {String(finish+1).padStart(2,"0")}</span></div></section>
- <section className="process section"><div className="section-top"><div><Eyebrow>09 — FROM BRIEF TO BUILD</Eyebrow><h2>A clear process.<br/><em>Thoughtful coordination.</em></h2></div><p>Good outcomes start with the right information. The project path is confirmed according to scope, location and responsibilities.</p></div><div className="process-line">{[["01","Discover","Understand your space, intent, location and project stage."],["02","Assess","Review drawings, approximate sizes and site conditions."],["03","Specify","Coordinate system type, finish, glass and hardware."],["04","Deliver","Confirm scope, schedule, installation and handover details."]].map(p=><article><b>{p[0]}</b><i/><h3>{p[1]}</h3><p>{p[2]}</p></article>)}</div></section>
- <section className="pan-india"><div className="pan-image"/><div className="pan-copy"><Eyebrow>10 — PROJECTS ACROSS INDIA</Eyebrow><h2>One conversation.<br/><em>Anywhere in India.</em></h2><p>INIZIO welcomes enquiries for residential, hospitality and commercial projects across India. Project feasibility, site visits, delivery logistics and installation coverage are assessed based on location and scope.</p><a className="btn btn-light" href="#contact">Discuss your location <ArrowUpRight size={16}/></a><div className="coverage">PAN-INDIA ENQUIRIES <span>JAIPUR · DELHI NCR · MUMBAI · BENGALURU · HYDERABAD · AND BEYOND</span></div></div></section>
- <section className="faq section"><div><Eyebrow>11 — GOOD TO KNOW</Eyebrow><h2>Questions, <em>answered.</em></h2><p>Have a project-specific question? Share your brief and we can take it from there.</p></div><div className="faq-list">{faqs.map((f,i)=><article className={faq===i?"open":""}><button onClick={()=>setFaq(faq===i?-1:i)}>{f[0]}{faq===i?<X size={16}/>:<Plus size={16}/>}</button>{faq===i&&<p>{f[1]}</p>}</article>)}</div></section>
- <section className="contact section" id="contact"><div className="contact-copy"><Eyebrow>12 — START A PROJECT</Eyebrow><h2>Let's frame<br/><em>what's next.</em></h2><p>Tell us a little about your project. Add your location and preferred system, and the INIZIO team can follow up to understand the requirement.</p><div className="contact-detail"><span>INIZIO</span><b>INZIO SALES AND SOLUTIONS<br/>PRIVATE LIMITED</b><small>Architectural aluminium systems · India</small></div></div><form className="contact-form" onSubmit={submit}><div className="form-title"><span>PROJECT ENQUIRY</span><span>12 / 12</span></div><div className="form-row"><label>Your name<input name="name" required placeholder="Full name"/></label><label>Phone number<input name="phone" required type="tel" placeholder="+91"/></label></div><div className="form-row"><label>Email address<input name="email" type="email" placeholder="you@example.com"/></label><label>Project city / state<input name="city" required placeholder="Where is your project?"/></label></div><div className="form-row"><label>Project type<select name="project"><option>Residential</option><option>Hospitality</option><option>Commercial</option><option>Architect / Consultant</option><option>Other</option></select></label><label>System of interest<select name="system"><option>Sliding windows / doors</option><option>Casement windows</option><option>Folding doors</option><option>Fixed glazing</option><option>Façade system</option><option>Not sure yet</option></select></label></div><label>Tell us about the project<textarea name="message" rows={4} placeholder="Approximate opening sizes, project stage, drawings available…"/></label><button className="btn btn-light submit" type="submit">Send project enquiry <ArrowUpRight size={16}/></button>{sent&&<p className="success">Your email application should open with the enquiry details. If it does not, email the company directly.</p>}<small className="form-legal">Submitting opens your default email application with the details you entered. No information is stored by this demo website.</small></form></section>
- </main> {activeGallery!==null&&<div className="gallery-modal" role="dialog" aria-modal="true" aria-label="Gallery image detail" onClick={()=>setActiveGallery(null)}><button className="gallery-modal-close" onClick={()=>setActiveGallery(null)} aria-label="Close gallery"><X/></button><div className="gallery-modal-content" onClick={e=>e.stopPropagation()}><img src={galleryItems[activeGallery].image} alt={galleryItems[activeGallery].title}/><div><span>{galleryItems[activeGallery].id} / {galleryItems[activeGallery].category}</span><h3>{galleryItems[activeGallery].title}</h3><p>{galleryItems[activeGallery].detail}</p><a className="inline-link" href="#contact" onClick={()=>setActiveGallery(null)}>Enquire about this system <ArrowUpRight size={15}/></a><small>INIZIO · ALUMINIUM SYSTEMS</small></div></div></div>}
-<footer className="footer"><div className="footer-top"><Brand/><p>Engineering spaces.<br/><em>Defining views.</em></p><a href="#top">BACK TO TOP ↑</a></div><div className="footer-bottom"><span>© {new Date().getFullYear()} INZIO SALES AND SOLUTIONS PRIVATE LIMITED</span><span>ALUMINIUM SYSTEMS · INDIA</span><span>ILLUSTRATIVE WEBSITE CONCEPT</span></div></footer></>
+const filters = ["All solutions", "Architectural systems", "Glass solutions", "Interiors", "Commercial"];
+
+function Brand() {
+  return (
+    <a className="brand" href="#home" aria-label="INZIO Sales and Solutions home">
+      <span className="brand-lockup">
+        <svg className="brand-logo" viewBox="0 0 265 67" role="img" aria-labelledby="inizio-logo-title">
+          <title id="inizio-logo-title">INZIO</title>
+          <g className="logo-word">
+            <path className="logo-i-stem" d="M12 23 L12 53" />
+            <path className="logo-i-dot" d="M8 8 H16 V16 H8 Z" />
+            <path className="logo-n" d="M34 53 V10 L76 53 V10" />
+            <path className="logo-second-i" d="M91 12 V53" />
+            <path className="logo-z" d="M108 12 H145 L108 53 H146" />
+            <path className="logo-i" d="M165 12 V53" />
+            <ellipse className="logo-o" cx="210" cy="32.5" rx="21" ry="21" />
+          </g>
+          <text className="logo-tagline" x="132" y="65" textAnchor="middle">PRECISION · INNOVATION · PERFECTION</text>
+        </svg>
+        <span className="brand-caption">SALES &amp; SOLUTIONS</span>
+      </span>
+    </a>
+  );
 }
+
+function Photo({ src, alt, className = "", priority = false }: { src: string; alt: string; className?: string; priority?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={`photo ${className} ${failed ? "photo-failed" : ""}`}>
+      {!failed ? <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} onError={() => setFailed(true)} /> : (
+        <div className="photo-fallback" aria-label={alt}>
+          <div className="fallback-frame"><i /><i /><i /></div>
+          <span>DESIGN REFERENCE</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function App() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sidePanelOpen, setSidePanelOpen] = useState(false);
+  const [division, setDivision] = useState("All solutions");
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState("windows");
+  const [galleryFilter, setGalleryFilter] = useState("All");
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const [faqOpen, setFaqOpen] = useState(0);
+  const [formSent, setFormSent] = useState(false);
+  const [formCategory, setFormCategory] = useState("Not sure — guide me");
+
+  const selectedCategory = categories.find(item => item.id === selectedId) ?? categories[0];
+
+  const visibleCategories = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return categories.filter(item => {
+      const divisionMatch = division === "All solutions" || item.division === division;
+      const searchMatch = !term || `${item.title} ${item.short} ${item.options.join(" ")}`.toLowerCase().includes(term);
+      return divisionMatch && searchMatch;
+    });
+  }, [division, query]);
+
+  const visibleGallery = useMemo(() =>
+    gallery.filter(item => galleryFilter === "All" || item.category === galleryFilter),
+    [galleryFilter]
+  );
+
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || !("IntersectionObserver" in window)) return;
+
+    document.documentElement.classList.add("motion-ready");
+    const targets = document.querySelectorAll(
+      ".intro-main, .section-head, .category-card, .category-detail, .gallery-card, .selection-grid article, .about-band-inner, .about-decoration, .faq-list article, .enquiry-copy, .enquiry-form"
+    );
+    targets.forEach((element, index) => {
+      element.classList.add("reveal-on-scroll");
+      (element as HTMLElement).style.setProperty("--reveal-delay", `${(index % 4) * 65}ms`);
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("revealed");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -35px 0px" });
+
+    targets.forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, [division, query, galleryFilter]);
+
+  const setEnquiryCategory = (category: string) => {
+    setFormCategory(category);
+    document.getElementById("enquiry")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const body = [
+      `Name: ${data.get("name")}`,
+      `Phone: ${data.get("phone")}`,
+      `Email: ${data.get("email")}`,
+      `City / State: ${data.get("location")}`,
+      `Project type: ${data.get("projectType")}`,
+      `Product interest: ${data.get("category")}`,
+      `Requirement: ${data.get("message")}`
+    ].join("\n");
+    const subject = encodeURIComponent("Website enquiry — INZIO Sales & Solutions");
+    window.location.href = `mailto:projects@inzio.in?subject=${subject}&body=${encodeURIComponent(body)}`;
+    setFormSent(true);
+  }
+
+  const faqItems = [
+    ["Can I enquire about more than one product category?", "Yes. Mention the categories in your enquiry and share a brief or drawings. The project team can review the combined requirement."],
+    ["Are all listed configurations standard products?", "This website is a product and solution catalogue. Final availability, system series, finish, glass build-up and customisation are confirmed after reviewing the project."],
+    ["Can I request a custom size or finish?", "Share the opening dimensions, drawings, preferred finish and project location. Feasibility depends on the selected system and site conditions."],
+    ["What should I share to receive a useful quotation?", "Please include the project city, application, approximate quantities or dimensions, preferred system and any plans or reference photographs you can share."],
+    ["Do the photos show INZIO completed projects?", "No. The photos are third-party visual references to help explain product types and design directions. They are not represented as INZIO installations."]
+  ];
+
+  return (
+    <>
+      <div className="topline">
+        <span>INZIO SALES &amp; SOLUTIONS PVT. LTD.</span>
+        <span>ARCHITECTURAL SYSTEMS · GLASS · MODULAR INTERIORS</span>
+        <span>PROJECT ENQUIRIES ACROSS INDIA</span>
+      </div>
+      <header className="header" id="home">
+        <Brand />
+        <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>
+        <nav className={menuOpen ? "nav nav-open" : "nav"}>
+          <a href="#solutions" onClick={() => setMenuOpen(false)}>Solutions</a>
+          <a href="#gallery" onClick={() => setMenuOpen(false)}>Design gallery</a>
+          <a href="#process" onClick={() => setMenuOpen(false)}>Our approach</a>
+          <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
+          <a className="nav-cta" href="#enquiry" onClick={() => setMenuOpen(false)}>Get a quote <ArrowUpRight size={15} /></a>
+        </nav>
+      </header>
+
+      <aside className={sidePanelOpen ? "side-panel side-panel-open" : "side-panel"} aria-label="Quick page navigation">
+        <button
+          className="side-panel-toggle"
+          type="button"
+          onClick={() => setSidePanelOpen(!sidePanelOpen)}
+          aria-label={sidePanelOpen ? "Close quick navigation" : "Open quick navigation"}
+          aria-expanded={sidePanelOpen}
+        >
+          {sidePanelOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+        <div className="side-panel-content">
+          <span className="side-panel-label">QUICK NAVIGATION</span>
+          <nav>
+            <a href="#about" onClick={() => setSidePanelOpen(false)}><span>01</span><b>About INZIO</b><ArrowUpRight size={14} /></a>
+            <a href="#solutions" onClick={() => setSidePanelOpen(false)}><span>02</span><b>Solutions</b><ArrowUpRight size={14} /></a>
+            <a href="#gallery" onClick={() => setSidePanelOpen(false)}><span>03</span><b>Design gallery</b><ArrowUpRight size={14} /></a>
+            <a href="#process" onClick={() => setSidePanelOpen(false)}><span>04</span><b>Our approach</b><ArrowUpRight size={14} /></a>
+            <a href="#enquiry" onClick={() => setSidePanelOpen(false)}><span>05</span><b>Project enquiry</b><ArrowUpRight size={14} /></a>
+          </nav>
+          <a className="side-panel-cta" href="#enquiry" onClick={() => setSidePanelOpen(false)}>Start a project <ArrowRight size={16} /></a>
+        </div>
+      </aside>
+
+      <main>
+        <section className="hero">
+          <Photo src={categories[3].image} alt="Large black framed aluminium folding doors opening to a poolside terrace" className="hero-photo" priority />
+          <div className="hero-overlay" />
+          <div className="hero-content">
+            <p className="eyebrow light"><span /> ARCHITECTURAL · GLASS · INTERIORS</p>
+            <p className="hero-kicker">DESIGNED AROUND THE WAY YOU LIVE AND WORK</p>
+            <h1>Spaces shaped<br />by <em>better systems.</em></h1>
+            <p className="hero-text">Explore aluminium windows and doors, glass solutions, office environments and modular interiors—all in one place.</p>
+            <div className="hero-actions">
+              <a href="#solutions" className="btn btn-primary">Explore solutions <ArrowRight size={16} /></a>
+              <a href="#enquiry" className="hero-link">Discuss your project <ArrowUpRight size={15} /></a>
+            </div>
+          </div>
+          <div className="hero-bottom">
+            <span>01 / INZIO SOLUTIONS</span>
+            <span>RESIDENTIAL · COMMERCIAL · WORKPLACE</span>
+            <a href="#solutions">SCROLL TO EXPLORE ↓</a>
+          </div>
+          <div className="hero-stamp"><b>INZIO</b><span>SALES &amp; SOLUTIONS</span></div>
+          <div className="hero-orbit" aria-hidden="true"><i /><i /><i /></div>
+        </section>
+
+        <div className="motion-strip" aria-label="INZIO solution categories">
+          <div className="motion-strip-track">
+            {["ALUMINIUM WINDOWS", "SLIDING & FOLDING DOORS", "GLASS RAILINGS", "OFFICE PARTITIONS", "MODULAR KITCHENS", "CUSTOM FURNITURE", "ARCHITECTURAL GLAZING", "ALUMINIUM WINDOWS", "SLIDING & FOLDING DOORS", "GLASS RAILINGS", "OFFICE PARTITIONS", "MODULAR KITCHENS", "CUSTOM FURNITURE", "ARCHITECTURAL GLAZING"].map((item, index) =>
+              <span key={`${item}-${index}`}><i />{item}</span>
+            )}
+          </div>
+        </div>
+
+        <section className="intro section" id="about">
+          <div className="section-tag">01 / THE COMPANY</div>
+          <div className="intro-main">
+            <p className="eyebrow"><span /> ONE PARTNER FOR CONNECTED SPACES</p>
+            <h2>From the building envelope<br />to the <em>inside of every room.</em></h2>
+            <div className="intro-foot">
+              <p>INZIO Sales &amp; Solutions brings architectural aluminium, glass applications and modular interior options into one considered product conversation. Browse by category, understand the possibilities and share your requirement for a project-specific discussion.</p>
+              <div className="intro-stat"><strong>10</strong><span>solution<br />categories</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="solutions section" id="solutions">
+          <div className="section-head">
+            <div><p className="eyebrow"><span /> 02 / THE PRODUCT RANGE</p><h2>Explore the <em>solutions.</em></h2></div>
+            <p>Start with the space you are planning. Open any category to browse its product options, typical applications and key selection points.</p>
+          </div>
+
+          <div className="catalogue-tools">
+            <div className="filters" role="group" aria-label="Filter solution categories">
+              {filters.map(item => <button key={item} className={division === item ? "filter active" : "filter"} onClick={() => setDivision(item)}>{item}</button>)}
+            </div>
+            <div className="search-box" role="search">
+              <Search size={16} />
+              <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search windows, wardrobes, glass..." aria-label="Search product options" />
+              {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={14} /></button>}
+            </div>
+          </div>
+
+          <div className="category-grid">
+            {visibleCategories.map(item => (
+              <article className={`category-card ${selectedId === item.id ? "chosen" : ""}`} key={item.id}>
+                <button className="category-image" onClick={() => setSelectedId(item.id)} aria-label={`Explore ${item.title}`}>
+                  <Photo src={item.image} alt={item.imageAlt} />
+                  <span className="category-number">{item.number} / INZIO RANGE</span>
+                  <span className="category-open"><Plus size={19} /></span>
+                </button>
+                <div className="category-meta"><span>{item.division.toUpperCase()}</span><span>{item.options.length} OPTIONS</span></div>
+                <h3>{item.title}</h3>
+                <p>{item.short}</p>
+                <button className="text-action" onClick={() => setSelectedId(item.id)}>View product options <ArrowUpRight size={15} /></button>
+              </article>
+            ))}
+          </div>
+          {visibleCategories.length === 0 && <div className="empty-state">No matching options. Try another keyword or choose “All solutions”.</div>}
+
+          <div className="category-detail" aria-live="polite">
+            <div className="detail-top">
+              <div>
+                <p className="eyebrow"><span /> CATEGORY {selectedCategory.number} / {selectedCategory.division.toUpperCase()}</p>
+                <h3>{selectedCategory.title}</h3>
+                <p>{selectedCategory.description}</p>
+              </div>
+              <button className="detail-quote" onClick={() => setEnquiryCategory(selectedCategory.title)}>Enquire about this category <ArrowUpRight size={15} /></button>
+            </div>
+            <div className="detail-columns">
+              <div className="detail-options">
+                <span className="mini-label">PRODUCT OPTIONS</span>
+                <div className="option-list">{selectedCategory.options.map((option, i) => <span key={option}><b>{String(i + 1).padStart(2, "0")}</b>{option}</span>)}</div>
+              </div>
+              <div className="detail-notes">
+                <div><span className="mini-label">TYPICAL APPLICATIONS</span><p>{selectedCategory.use}</p></div>
+                <div><span className="mini-label">WHAT TO DISCUSS</span><p>{selectedCategory.consider}</p></div>
+                <p className="availability-note">Final product availability, system series and technical specification are confirmed against the project brief.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="gallery section" id="gallery">
+          <div className="section-head">
+            <div><p className="eyebrow"><span /> 03 / VISUAL DESIGN LIBRARY</p><h2>See the idea.<br /><em>Understand the application.</em></h2></div>
+            <p>Real-world reference photographs help you visualise the product in context. Select a category to narrow the gallery.</p>
+          </div>
+          <div className="gallery-filters">
+            {["All", "Windows", "Balconies", "Partitions", "Doors", "Office", "Kitchens", "Furniture", "Interior doors", "Façades", "Glass"].map(item =>
+              <button key={item} className={galleryFilter === item ? "active" : ""} onClick={() => setGalleryFilter(item)}>{item}</button>
+            )}
+          </div>
+          <div className="gallery-grid">
+            {visibleGallery.map((item, index) => (
+              <button className="gallery-card" key={item.id} onClick={() => setLightbox(gallery.findIndex(entry => entry.id === item.id))}>
+                <Photo src={item.image} alt={item.name} />
+                <span className="gallery-card-info"><small>{item.category.toUpperCase()} / {item.id}</small><b>{item.name}</b></span>
+                <span className="gallery-plus"><ArrowUpRight size={17} /></span>
+              </button>
+            ))}
+          </div>
+          <p className="photo-note">Photography is illustrative product and design reference, not a representation of completed INZIO projects. Image usage rights should be confirmed before public commercial launch.</p>
+        </section>
+
+        <section className="selection section" id="process">
+          <div className="section-head">
+            <div><p className="eyebrow"><span /> 04 / A CLEARER WAY TO SELECT</p><h2>Good choices begin<br />with <em>the right questions.</em></h2></div>
+            <p>Use this simple checklist before you request a consultation or quotation.</p>
+          </div>
+          <div className="selection-grid">
+            <article><span>01</span><Ruler size={23} /><h3>Measure the space</h3><p>Share the opening size, room dimensions, drawings or approximate quantities.</p></article>
+            <article><span>02</span><Home size={23} /><h3>Explain the use</h3><p>Tell us whether it is for a home, balcony, workplace, retail space or commercial building.</p></article>
+            <article><span>03</span><Layers size={23} /><h3>Choose the look</h3><p>Discuss frame style, glass type, privacy, colour, finish and interior material preferences.</p></article>
+            <article><span>04</span><ShieldCheck size={23} /><h3>Review the details</h3><p>Confirm hardware, safety, fixing, installation scope, maintenance and project conditions.</p></article>
+          </div>
+        </section>
+
+        <section className="about-band">
+          <div className="about-band-inner">
+            <p className="eyebrow light"><span /> INZIO SALES &amp; SOLUTIONS</p>
+            <h2>One brief. Multiple<br /><em>connected possibilities.</em></h2>
+            <p>For homeowners, architects, builders, interior designers and businesses planning better spaces across India.</p>
+            <a className="btn btn-light" href="#enquiry">Start a project enquiry <ArrowUpRight size={16} /></a>
+          </div>
+          <div className="about-decoration"><div className="outline-frame"><i /><i /><i /></div><span>INZIO / ARCHITECTURAL + INTERIORS</span></div>
+        </section>
+
+        <section className="faq section">
+          <div><p className="eyebrow"><span /> 05 / CUSTOMER SUPPORT</p><h2>Questions before<br /><em>you begin?</em></h2><p className="faq-intro">A few useful answers to help you prepare for a project conversation.</p></div>
+          <div className="faq-list">
+            {faqItems.map(([question, answer], index) => (
+              <article key={question} className={faqOpen === index ? "faq-open" : ""}>
+                <button onClick={() => setFaqOpen(faqOpen === index ? -1 : index)}>{question}{faqOpen === index ? <X size={16} /> : <Plus size={16} />}</button>
+                {faqOpen === index && <p>{answer}</p>}
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="enquiry section" id="enquiry">
+          <div className="enquiry-copy">
+            <p className="eyebrow light"><span /> 06 / LET'S DISCUSS YOUR PROJECT</p>
+            <h2>Tell us what<br />you have <em>in mind.</em></h2>
+            <p>Share a few details. The more we understand about the space, the more useful the first discussion can be.</p>
+            <div className="contact-line"><Mail size={17} /><span><b>Email</b><small>projects@inzio.in</small></span></div>
+            <div className="contact-line"><MapPin size={17} /><span><b>Service coverage</b><small>Project enquiries across India</small></span></div>
+            <div className="contact-line"><Building2 size={17} /><span><b>INZIO Sales &amp; Solutions Pvt. Ltd.</b><small>Architectural systems · Glass · Modular interiors</small></span></div>
+          </div>
+          <form className="enquiry-form" onSubmit={submitEnquiry}>
+            <div className="form-head"><span>PROJECT ENQUIRY</span><span>INZIO / INDIA</span></div>
+            <div className="form-grid">
+              <label>Your name<input name="name" placeholder="Full name" required /></label>
+              <label>Phone number<input name="phone" type="tel" placeholder="+91" required /></label>
+              <label>Email address<input name="email" type="email" placeholder="you@example.com" /></label>
+              <label>City / State<input name="location" placeholder="Project location" required /></label>
+              <label>Project type<select name="projectType"><option>Residential</option><option>Commercial</option><option>Office / workplace</option><option>Hospitality</option><option>Architect / builder</option><option>Other</option></select></label>
+              <label>Interested category<select name="category" value={formCategory} onChange={event => setFormCategory(event.target.value)}><option>Not sure — guide me</option>{categories.map(item => <option key={item.id}>{item.title}</option>)}</select></label>
+            </div>
+            <label className="message-label">Tell us about the requirement<textarea name="message" rows={4} placeholder="Product type, approximate dimensions, quantity, finish, project stage..." /></label>
+            <button className="btn btn-primary submit-btn" type="submit">Prepare enquiry email <Send size={15} /></button>
+            {formSent && <p className="form-status">Your default email application should open with the enquiry details. If it does not, email projects@inzio.in directly.</p>}
+            <small className="form-note">This form prepares an email in your email application. It does not store submissions in a website database.</small>
+          </form>
+        </section>
+      </main>
+
+      <footer className="footer">
+        <div className="footer-top">
+          <Brand />
+          <p>Architectural systems and modular interiors,<br /><em>planned around your space.</em></p>
+          <a href="#home">BACK TO TOP ↑</a>
+        </div>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} INZIO SALES &amp; SOLUTIONS PVT. LTD.</span>
+          <span>ARCHITECTURAL SYSTEMS · GLASS · MODULAR INTERIORS</span>
+          <span>PROJECT ENQUIRIES ACROSS INDIA</span>
+        </div>
+      </footer>
+
+      {lightbox !== null && (
+        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
+          <button className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close gallery"><X /></button>
+          <button className="lightbox-prev" onClick={event => { event.stopPropagation(); setLightbox((lightbox + gallery.length - 1) % gallery.length); }} aria-label="Previous image">‹</button>
+          <div className="lightbox-content" onClick={event => event.stopPropagation()}>
+            <Photo src={gallery[lightbox].image} alt={gallery[lightbox].name} />
+            <div><span>{gallery[lightbox].category.toUpperCase()} / {gallery[lightbox].id}</span><h3>{gallery[lightbox].name}</h3><p>{gallery[lightbox].caption}</p></div>
+          </div>
+          <button className="lightbox-next" onClick={event => { event.stopPropagation(); setLightbox((lightbox + 1) % gallery.length); }} aria-label="Next image">›</button>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default App;

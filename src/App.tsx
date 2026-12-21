@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight, ArrowUpRight, Menu, X, Search, Plus, Mail, MapPin, Building2,
-  Home, Layers, ShieldCheck, Ruler, Send
+  Home, Layers, ShieldCheck, Ruler, Send, ZoomIn, ZoomOut, RotateCcw
 } from "lucide-react";
 
 type Category = {
@@ -206,23 +206,29 @@ const gallery = [
 const filters = ["All solutions", "Architectural systems", "Glass solutions", "Interiors", "Commercial"];
 
 function Brand() {
+  const titleId = useId();
+
   return (
-    <a className="brand" href="#home" aria-label="INZIO Sales and Solutions home">
+    <a className="brand" href="#home" aria-label="Inizio Sales and Solutions home">
       <span className="brand-lockup">
-        <svg className="brand-logo" viewBox="0 0 265 67" role="img" aria-labelledby="inizio-logo-title">
-          <title id="inizio-logo-title">INZIO</title>
+        <svg className="brand-logo" viewBox="0 0 1038 314" role="img" aria-labelledby={titleId}>
+          <title id={titleId}>Inizio Sales and Solutions Pvt Ltd</title>
+          <rect className="logo-background" width="1038" height="314" />
           <g className="logo-word">
-            <path className="logo-i-stem" d="M12 23 L12 53" />
-            <path className="logo-i-dot" d="M8 8 H16 V16 H8 Z" />
-            <path className="logo-n" d="M34 53 V10 L76 53 V10" />
-            <path className="logo-second-i" d="M91 12 V53" />
-            <path className="logo-z" d="M108 12 H145 L108 53 H146" />
-            <path className="logo-i" d="M165 12 V53" />
-            <ellipse className="logo-o" cx="210" cy="32.5" rx="21" ry="21" />
+            <path className="logo-i-stem" d="M46 81 V224" />
+            <rect className="logo-i-dot" x="31" y="39" width="29" height="27" />
+            <path className="logo-n" d="M134 48 L134 210 L203 159 M134 48 L371 210 L371 48 L301 99" />
+            <path className="logo-i" d="M450 40 V224" />
+            <path className="logo-z" d="M538 40 H664 L538 224 H664" />
+            <path className="logo-i" d="M741 40 V224" />
+            <ellipse className="logo-o" cx="908" cy="132" rx="84" ry="92" />
           </g>
-          <text className="logo-tagline" x="132" y="65" textAnchor="middle">PRECISION · INNOVATION · PERFECTION</text>
+          <text className="logo-tagline" x="27" y="291" textLength="984" lengthAdjust="spacing">
+            <tspan>PRECISION </tspan><tspan className="tagline-dot">.</tspan>
+            <tspan> INNOVATION </tspan><tspan className="tagline-dot">.</tspan>
+            <tspan> PERFECTION </tspan><tspan className="tagline-dot">.</tspan>
+          </text>
         </svg>
-        <span className="brand-caption">SALES &amp; SOLUTIONS</span>
       </span>
     </a>
   );
@@ -232,7 +238,7 @@ function Photo({ src, alt, className = "", priority = false }: { src: string; al
   const [failed, setFailed] = useState(false);
   return (
     <div className={`photo ${className} ${failed ? "photo-failed" : ""}`}>
-      {!failed ? <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} onError={() => setFailed(true)} /> : (
+      {!failed ? <img src={src} alt={alt} width={1200} height={800} loading={priority ? "eager" : "lazy"} onError={() => setFailed(true)} /> : (
         <div className="photo-fallback" aria-label={alt}>
           <div className="fallback-frame"><i /><i /><i /></div>
           <span>DESIGN REFERENCE</span>
@@ -250,8 +256,11 @@ function App() {
   const [selectedId, setSelectedId] = useState("windows");
   const [galleryFilter, setGalleryFilter] = useState("All");
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [lightboxZoom, setLightboxZoom] = useState(1);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState(0);
   const [formSent, setFormSent] = useState(false);
+  const [formError, setFormError] = useState("");
   const [formCategory, setFormCategory] = useState("Not sure — guide me");
 
   const selectedCategory = categories.find(item => item.id === selectedId) ?? categories[0];
@@ -269,6 +278,24 @@ function App() {
     gallery.filter(item => galleryFilter === "All" || item.category === galleryFilter),
     [galleryFilter]
   );
+
+  const openLightbox = (index: number) => {
+    setLightboxZoom(1);
+    setLightbox(index);
+  };
+
+  const openCategoryPreview = (item: Category) => {
+    const photoIndex = gallery.findIndex(entry => entry.image === item.image);
+    if (photoIndex !== -1) openLightbox(photoIndex);
+  };
+
+  const moveLightbox = (direction: number) => {
+    setLightbox((current) => {
+      if (current === null) return current;
+      return (current + direction + gallery.length) % gallery.length;
+    });
+    setLightboxZoom(1);
+  };
 
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -296,26 +323,72 @@ function App() {
     return () => observer.disconnect();
   }, [division, query, galleryFilter]);
 
+  useEffect(() => {
+    if (lightbox === null) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightbox(null);
+      if (event.key === "ArrowLeft") moveLightbox(-1);
+      if (event.key === "ArrowRight") moveLightbox(1);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightbox]);
+
+  useEffect(() => {
+    if (!detailOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDetailOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [detailOpen]);
+
   const setEnquiryCategory = (category: string) => {
     setFormCategory(category);
     document.getElementById("enquiry")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+  const openCategoryDetails = (item: Category) => {
+    setSelectedId(item.id);
+    setDetailOpen(true);
+  };
+
+  const scrollToTop = () => {
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    window.scrollTo({ top: 0, behavior });
+  };
+
+  async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const body = [
-      `Name: ${data.get("name")}`,
-      `Phone: ${data.get("phone")}`,
-      `Email: ${data.get("email")}`,
-      `City / State: ${data.get("location")}`,
-      `Project type: ${data.get("projectType")}`,
-      `Product interest: ${data.get("category")}`,
-      `Requirement: ${data.get("message")}`
-    ].join("\n");
-    const subject = encodeURIComponent("Website enquiry — INZIO Sales & Solutions");
-    window.location.href = `mailto:projects@inzio.in?subject=${subject}&body=${encodeURIComponent(body)}`;
-    setFormSent(true);
+    setFormSent(false);
+    setFormError("");
+
+    if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+      setFormError("Netlify Forms submissions are available after deploying this site to Netlify.");
+      return;
+    }
+
+    const formData = new FormData(event.currentTarget);
+    const body = new URLSearchParams();
+    formData.forEach((value, key) => body.append(key, String(value)));
+
+    try {
+      const response = await fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString()
+      });
+      if (!response.ok) throw new Error(`Netlify Forms returned ${response.status}`);
+      setFormSent(true);
+    } catch (error) {
+      console.error("Unable to submit project enquiry", error);
+      setFormError("Your enquiry could not be submitted. Please try again or email projects@inizio.in.");
+    }
   }
 
   const faqItems = [
@@ -323,16 +396,11 @@ function App() {
     ["Are all listed configurations standard products?", "This website is a product and solution catalogue. Final availability, system series, finish, glass build-up and customisation are confirmed after reviewing the project."],
     ["Can I request a custom size or finish?", "Share the opening dimensions, drawings, preferred finish and project location. Feasibility depends on the selected system and site conditions."],
     ["What should I share to receive a useful quotation?", "Please include the project city, application, approximate quantities or dimensions, preferred system and any plans or reference photographs you can share."],
-    ["Do the photos show INZIO completed projects?", "No. The photos are third-party visual references to help explain product types and design directions. They are not represented as INZIO installations."]
+    ["Do the photos show INIZIO completed projects?", "No. The photos are third-party visual references to help explain product types and design directions. They are not represented as INIZIO installations."]
   ];
 
   return (
     <>
-      <div className="topline">
-        <span>INZIO SALES &amp; SOLUTIONS PVT. LTD.</span>
-        <span>ARCHITECTURAL SYSTEMS · GLASS · MODULAR INTERIORS</span>
-        <span>PROJECT ENQUIRIES ACROSS INDIA</span>
-      </div>
       <header className="header" id="home">
         <Brand />
         <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">{menuOpen ? <X /> : <Menu />}</button>
@@ -358,7 +426,7 @@ function App() {
         <div className="side-panel-content">
           <span className="side-panel-label">QUICK NAVIGATION</span>
           <nav>
-            <a href="#about" onClick={() => setSidePanelOpen(false)}><span>01</span><b>About INZIO</b><ArrowUpRight size={14} /></a>
+            <a href="#about" onClick={() => setSidePanelOpen(false)}><span>01</span><b>About INIZIO</b><ArrowUpRight size={14} /></a>
             <a href="#solutions" onClick={() => setSidePanelOpen(false)}><span>02</span><b>Solutions</b><ArrowUpRight size={14} /></a>
             <a href="#gallery" onClick={() => setSidePanelOpen(false)}><span>03</span><b>Design gallery</b><ArrowUpRight size={14} /></a>
             <a href="#process" onClick={() => setSidePanelOpen(false)}><span>04</span><b>Our approach</b><ArrowUpRight size={14} /></a>
@@ -374,7 +442,6 @@ function App() {
           <div className="hero-overlay" />
           <div className="hero-content">
             <p className="eyebrow light"><span /> ARCHITECTURAL · GLASS · INTERIORS</p>
-            <p className="hero-kicker">DESIGNED AROUND THE WAY YOU LIVE AND WORK</p>
             <h1>Spaces shaped<br />by <em>better systems.</em></h1>
             <p className="hero-text">Explore aluminium windows and doors, glass solutions, office environments and modular interiors—all in one place.</p>
             <div className="hero-actions">
@@ -382,16 +449,11 @@ function App() {
               <a href="#enquiry" className="hero-link">Discuss your project <ArrowUpRight size={15} /></a>
             </div>
           </div>
-          <div className="hero-bottom">
-            <span>01 / INZIO SOLUTIONS</span>
-            <span>RESIDENTIAL · COMMERCIAL · WORKPLACE</span>
-            <a href="#solutions">SCROLL TO EXPLORE ↓</a>
-          </div>
-          <div className="hero-stamp"><b>INZIO</b><span>SALES &amp; SOLUTIONS</span></div>
+          <div className="hero-stamp"><b>INIZIO</b></div>
           <div className="hero-orbit" aria-hidden="true"><i /><i /><i /></div>
         </section>
 
-        <div className="motion-strip" aria-label="INZIO solution categories">
+        <div className="motion-strip" aria-label="INIZIO solution categories">
           <div className="motion-strip-track">
             {["ALUMINIUM WINDOWS", "SLIDING & FOLDING DOORS", "GLASS RAILINGS", "OFFICE PARTITIONS", "MODULAR KITCHENS", "CUSTOM FURNITURE", "ARCHITECTURAL GLAZING", "ALUMINIUM WINDOWS", "SLIDING & FOLDING DOORS", "GLASS RAILINGS", "OFFICE PARTITIONS", "MODULAR KITCHENS", "CUSTOM FURNITURE", "ARCHITECTURAL GLAZING"].map((item, index) =>
               <span key={`${item}-${index}`}><i />{item}</span>
@@ -405,7 +467,7 @@ function App() {
             <p className="eyebrow"><span /> ONE PARTNER FOR CONNECTED SPACES</p>
             <h2>From the building envelope<br />to the <em>inside of every room.</em></h2>
             <div className="intro-foot">
-              <p>INZIO Sales &amp; Solutions brings architectural aluminium, glass applications and modular interior options into one considered product conversation. Browse by category, understand the possibilities and share your requirement for a project-specific discussion.</p>
+              <p>INIZIO Sales &amp; Solutions brings architectural aluminium, glass applications and modular interior options into one considered product conversation. Browse by category, understand the possibilities and share your requirement for a project-specific discussion.</p>
               <div className="intro-stat"><strong>10</strong><span>solution<br />categories</span></div>
             </div>
           </div>
@@ -431,41 +493,55 @@ function App() {
           <div className="category-grid">
             {visibleCategories.map(item => (
               <article className={`category-card ${selectedId === item.id ? "chosen" : ""}`} key={item.id}>
-                <button className="category-image" onClick={() => setSelectedId(item.id)} aria-label={`Explore ${item.title}`}>
-                  <Photo src={item.image} alt={item.imageAlt} />
-                  <span className="category-number">{item.number} / INZIO RANGE</span>
-                  <span className="category-open"><Plus size={19} /></span>
-                </button>
+                <div className="category-image">
+                  <button className="category-photo-trigger" type="button" onClick={() => openCategoryPreview(item)} aria-label={`Open full-size photo of ${item.title}`}>
+                    <Photo src={item.image} alt={item.imageAlt} />
+                  </button>
+                  <span className="category-number">{item.number} / INIZIO RANGE</span>
+                  <button
+                    className="category-open"
+                    type="button"
+                    aria-label={`Open full-size photo of ${item.title}`}
+                    onClick={() => openCategoryPreview(item)}
+                  >
+                    <Plus size={19} aria-hidden="true" />
+                  </button>
+                </div>
                 <div className="category-meta"><span>{item.division.toUpperCase()}</span><span>{item.options.length} OPTIONS</span></div>
                 <h3>{item.title}</h3>
                 <p>{item.short}</p>
-                <button className="text-action" onClick={() => setSelectedId(item.id)}>View product options <ArrowUpRight size={15} /></button>
+                <button className="text-action" onClick={() => openCategoryDetails(item)} aria-label={`View product options for ${item.title}`}>View product options <ArrowUpRight size={15} /></button>
               </article>
             ))}
           </div>
           {visibleCategories.length === 0 && <div className="empty-state">No matching options. Try another keyword or choose “All solutions”.</div>}
 
-          <div className="category-detail" aria-live="polite">
-            <div className="detail-top">
-              <div>
-                <p className="eyebrow"><span /> CATEGORY {selectedCategory.number} / {selectedCategory.division.toUpperCase()}</p>
-                <h3>{selectedCategory.title}</h3>
-                <p>{selectedCategory.description}</p>
+          {detailOpen && (
+            <div className="category-modal" role="dialog" aria-modal="true" aria-labelledby="category-detail-title" onClick={() => setDetailOpen(false)}>
+              <button className="category-modal-close" type="button" onClick={() => setDetailOpen(false)} aria-label="Close product details"><X size={20} /></button>
+              <div className="category-detail" onClick={event => event.stopPropagation()}>
+                <div className="detail-top">
+                  <div>
+                    <p className="eyebrow"><span /> CATEGORY {selectedCategory.number} / {selectedCategory.division.toUpperCase()}</p>
+                    <h3 id="category-detail-title">{selectedCategory.title}</h3>
+                    <p>{selectedCategory.description}</p>
+                  </div>
+                  <button className="detail-quote" onClick={() => { setDetailOpen(false); setEnquiryCategory(selectedCategory.title); }}>Enquire about this category <ArrowUpRight size={15} /></button>
+                </div>
+                <div className="detail-columns">
+                  <div className="detail-options">
+                    <span className="mini-label">PRODUCT OPTIONS</span>
+                    <div className="option-list">{selectedCategory.options.map((option, i) => <span key={option}><b>{String(i + 1).padStart(2, "0")}</b>{option}</span>)}</div>
+                  </div>
+                  <div className="detail-notes">
+                    <div><span className="mini-label">TYPICAL APPLICATIONS</span><p>{selectedCategory.use}</p></div>
+                    <div><span className="mini-label">WHAT TO DISCUSS</span><p>{selectedCategory.consider}</p></div>
+                    <p className="availability-note">Final product availability, system series and technical specification are confirmed against the project brief.</p>
+                  </div>
+                </div>
               </div>
-              <button className="detail-quote" onClick={() => setEnquiryCategory(selectedCategory.title)}>Enquire about this category <ArrowUpRight size={15} /></button>
             </div>
-            <div className="detail-columns">
-              <div className="detail-options">
-                <span className="mini-label">PRODUCT OPTIONS</span>
-                <div className="option-list">{selectedCategory.options.map((option, i) => <span key={option}><b>{String(i + 1).padStart(2, "0")}</b>{option}</span>)}</div>
-              </div>
-              <div className="detail-notes">
-                <div><span className="mini-label">TYPICAL APPLICATIONS</span><p>{selectedCategory.use}</p></div>
-                <div><span className="mini-label">WHAT TO DISCUSS</span><p>{selectedCategory.consider}</p></div>
-                <p className="availability-note">Final product availability, system series and technical specification are confirmed against the project brief.</p>
-              </div>
-            </div>
-          </div>
+          )}
         </section>
 
         <section className="gallery section" id="gallery">
@@ -480,14 +556,14 @@ function App() {
           </div>
           <div className="gallery-grid">
             {visibleGallery.map((item, index) => (
-              <button className="gallery-card" key={item.id} onClick={() => setLightbox(gallery.findIndex(entry => entry.id === item.id))}>
+              <button className="gallery-card" key={item.id} onClick={() => openLightbox(gallery.findIndex(entry => entry.id === item.id))}>
                 <Photo src={item.image} alt={item.name} />
                 <span className="gallery-card-info"><small>{item.category.toUpperCase()} / {item.id}</small><b>{item.name}</b></span>
                 <span className="gallery-plus"><ArrowUpRight size={17} /></span>
               </button>
             ))}
           </div>
-          <p className="photo-note">Photography is illustrative product and design reference, not a representation of completed INZIO projects. Image usage rights should be confirmed before public commercial launch.</p>
+          <p className="photo-note">Photography is illustrative product and design reference, not a representation of completed INIZIO projects. Image usage rights should be confirmed before public commercial launch.</p>
         </section>
 
         <section className="selection section" id="process">
@@ -505,12 +581,12 @@ function App() {
 
         <section className="about-band">
           <div className="about-band-inner">
-            <p className="eyebrow light"><span /> INZIO SALES &amp; SOLUTIONS</p>
+            <p className="eyebrow light"><span /> INIZIO SALES &amp; SOLUTIONS</p>
             <h2>One brief. Multiple<br /><em>connected possibilities.</em></h2>
             <p>For homeowners, architects, builders, interior designers and businesses planning better spaces across India.</p>
             <a className="btn btn-light" href="#enquiry">Start a project enquiry <ArrowUpRight size={16} /></a>
           </div>
-          <div className="about-decoration"><div className="outline-frame"><i /><i /><i /></div><span>INZIO / ARCHITECTURAL + INTERIORS</span></div>
+          <div className="about-decoration"><div className="outline-frame"><i /><i /><i /></div></div>
         </section>
 
         <section className="faq section">
@@ -518,8 +594,15 @@ function App() {
           <div className="faq-list">
             {faqItems.map(([question, answer], index) => (
               <article key={question} className={faqOpen === index ? "faq-open" : ""}>
-                <button onClick={() => setFaqOpen(faqOpen === index ? -1 : index)}>{question}{faqOpen === index ? <X size={16} /> : <Plus size={16} />}</button>
-                {faqOpen === index && <p>{answer}</p>}
+                <button
+                  type="button"
+                  aria-expanded={faqOpen === index}
+                  aria-controls={`faq-answer-${index}`}
+                  onClick={() => setFaqOpen(faqOpen === index ? -1 : index)}
+                >
+                  {question}{faqOpen === index ? <X size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+                </button>
+                <p id={`faq-answer-${index}`} hidden={faqOpen !== index}>{answer}</p>
               </article>
             ))}
           </div>
@@ -530,12 +613,21 @@ function App() {
             <p className="eyebrow light"><span /> 06 / LET'S DISCUSS YOUR PROJECT</p>
             <h2>Tell us what<br />you have <em>in mind.</em></h2>
             <p>Share a few details. The more we understand about the space, the more useful the first discussion can be.</p>
-            <div className="contact-line"><Mail size={17} /><span><b>Email</b><small>projects@inzio.in</small></span></div>
+            <div className="contact-line"><Mail size={17} /><span><b>Email</b><small><a href="mailto:projects@inizio.in">projects@inizio.in</a></small></span></div>
             <div className="contact-line"><MapPin size={17} /><span><b>Service coverage</b><small>Project enquiries across India</small></span></div>
-            <div className="contact-line"><Building2 size={17} /><span><b>INZIO Sales &amp; Solutions Pvt. Ltd.</b><small>Architectural systems · Glass · Modular interiors</small></span></div>
+            <div className="contact-line"><Building2 size={17} /><span><b>INIZIO Sales &amp; Solutions Pvt. Ltd.</b><small>Architectural systems · Glass · Modular interiors</small></span></div>
           </div>
-          <form className="enquiry-form" onSubmit={submitEnquiry}>
-            <div className="form-head"><span>PROJECT ENQUIRY</span><span>INZIO / INDIA</span></div>
+          <form
+            className="enquiry-form"
+            name="project-enquiry"
+            method="POST"
+            data-netlify="true"
+            netlify-honeypot="bot-field"
+            onSubmit={submitEnquiry}
+          >
+            <input type="hidden" name="form-name" value="project-enquiry" />
+            <div hidden><label>Leave this field empty<input name="bot-field" tabIndex={-1} autoComplete="off" /></label></div>
+            <div className="form-head"><span>PROJECT ENQUIRY</span><span>INIZIO / INDIA</span></div>
             <div className="form-grid">
               <label>Your name<input name="name" placeholder="Full name" required /></label>
               <label>Phone number<input name="phone" type="tel" placeholder="+91" required /></label>
@@ -545,9 +637,10 @@ function App() {
               <label>Interested category<select name="category" value={formCategory} onChange={event => setFormCategory(event.target.value)}><option>Not sure — guide me</option>{categories.map(item => <option key={item.id}>{item.title}</option>)}</select></label>
             </div>
             <label className="message-label">Tell us about the requirement<textarea name="message" rows={4} placeholder="Product type, approximate dimensions, quantity, finish, project stage..." /></label>
-            <button className="btn btn-primary submit-btn" type="submit">Prepare enquiry email <Send size={15} /></button>
-            {formSent && <p className="form-status">Your default email application should open with the enquiry details. If it does not, email projects@inzio.in directly.</p>}
-            <small className="form-note">This form prepares an email in your email application. It does not store submissions in a website database.</small>
+            <button className="btn btn-primary submit-btn" type="submit">Submit project enquiry <Send size={15} /></button>
+            {formSent && <p className="form-status" role="status" aria-live="polite">Your enquiry was submitted. You can review it in your Netlify Forms dashboard.</p>}
+            {formError && <p className="form-error" role="alert">{formError}</p>}
+            <small className="form-note">Submissions are handled by Netlify Forms. Configure email notifications in your Netlify site settings.</small>
           </form>
         </section>
       </main>
@@ -555,25 +648,42 @@ function App() {
       <footer className="footer">
         <div className="footer-top">
           <Brand />
-          <p>Architectural systems and modular interiors,<br /><em>planned around your space.</em></p>
-          <a href="#home">BACK TO TOP ↑</a>
+          <button className="back-to-top" type="button" onClick={scrollToTop}>BACK TO TOP <span aria-hidden="true">↑</span></button>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} INZIO SALES &amp; SOLUTIONS PVT. LTD.</span>
-          <span>ARCHITECTURAL SYSTEMS · GLASS · MODULAR INTERIORS</span>
-          <span>PROJECT ENQUIRIES ACROSS INDIA</span>
+          <span>© {new Date().getFullYear()} INIZIO SALES &amp; SOLUTIONS PVT. LTD.</span>
         </div>
       </footer>
 
       {lightbox !== null && (
-        <div className="lightbox" role="dialog" aria-modal="true" onClick={() => setLightbox(null)}>
-          <button className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close gallery"><X /></button>
-          <button className="lightbox-prev" onClick={event => { event.stopPropagation(); setLightbox((lightbox + gallery.length - 1) % gallery.length); }} aria-label="Previous image">‹</button>
+        <div className="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" onClick={() => setLightbox(null)}>
+          <button className="lightbox-close" type="button" onClick={() => setLightbox(null)} aria-label="Close image preview"><X /></button>
+          <button className="lightbox-prev" type="button" onClick={event => { event.stopPropagation(); moveLightbox(-1); }} aria-label="Previous image">‹</button>
           <div className="lightbox-content" onClick={event => event.stopPropagation()}>
-            <Photo src={gallery[lightbox].image} alt={gallery[lightbox].name} />
-            <div><span>{gallery[lightbox].category.toUpperCase()} / {gallery[lightbox].id}</span><h3>{gallery[lightbox].name}</h3><p>{gallery[lightbox].caption}</p></div>
+            <div className="lightbox-photo-stage">
+              <div className="lightbox-photo-zoom" style={{ transform: `scale(${lightboxZoom})` }}>
+                <Photo src={gallery[lightbox].image} alt={gallery[lightbox].name} />
+              </div>
+            </div>
+            <div>
+              <span>{gallery[lightbox].category.toUpperCase()} / {gallery[lightbox].id}</span>
+              <h3 id="lightbox-title">{gallery[lightbox].name}</h3>
+              <p>{gallery[lightbox].caption}</p>
+              <div className="lightbox-zoom-controls" aria-label="Image zoom controls">
+                <button type="button" className="lightbox-zoom-btn" onClick={() => setLightboxZoom(zoom => Math.max(1, Number((zoom - 0.25).toFixed(2))))} disabled={lightboxZoom <= 1} aria-label="Zoom out">
+                  <ZoomOut size={17} aria-hidden="true" />
+                </button>
+                <output className="lightbox-zoom-value" aria-live="polite">{Math.round(lightboxZoom * 100)}%</output>
+                <button type="button" className="lightbox-zoom-btn" onClick={() => setLightboxZoom(zoom => Math.min(3, Number((zoom + 0.25).toFixed(2))))} disabled={lightboxZoom >= 3} aria-label="Zoom in">
+                  <ZoomIn size={17} aria-hidden="true" />
+                </button>
+                <button type="button" className="lightbox-zoom-btn" onClick={() => setLightboxZoom(1)} disabled={lightboxZoom === 1} aria-label="Reset zoom">
+                  <RotateCcw size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
-          <button className="lightbox-next" onClick={event => { event.stopPropagation(); setLightbox((lightbox + 1) % gallery.length); }} aria-label="Next image">›</button>
+          <button className="lightbox-next" type="button" onClick={event => { event.stopPropagation(); moveLightbox(1); }} aria-label="Next image">›</button>
         </div>
       )}
     </>

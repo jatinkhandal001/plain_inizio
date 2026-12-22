@@ -263,6 +263,37 @@ function Photo({ src, alt, className = "", priority = false }: { src: string; al
   );
 }
 
+// Drop a photo named after the option into public/options/ (e.g. "Flush doors" -> public/options/flush-doors.jpg)
+// and it is used automatically; otherwise a crop of the category photo is shown.
+const optionSlug = (name: string) => name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function OptionThumb({ option, index, seed }: { option: string; index: number; seed: number }) {
+  const own = `/options/${optionSlug(option)}.jpg`;
+  const [src, setSrc] = useState<string | null>(own);
+  useEffect(() => setSrc(own), [own]);
+  const hue = (seed * 36 + index * 9) % 360;
+  const cols = 1 + (index % 3);
+  const rows = 1 + ((index >> 1) % 3);
+  const w = 60, h = 44, x0 = 18, y0 = 10;
+  const lines: JSX.Element[] = [];
+  for (let c = 1; c < cols + 1; c++) lines.push(<line key={"v" + c} x1={x0 + (w * c) / (cols + 1)} y1={y0} x2={x0 + (w * c) / (cols + 1)} y2={y0 + h} />);
+  for (let r = 1; r < rows; r++) lines.push(<line key={"h" + r} x1={x0} y1={y0 + (h * r) / rows} x2={x0 + w} y2={y0 + (h * r) / rows} />);
+  return (
+    <i className="option-thumb" style={src ? { backgroundImage: `url("${src}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} aria-hidden="true">
+      {src ? <img src={src} alt="" hidden onError={() => setSrc(null)} /> : (
+        <svg viewBox="0 0 96 66" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id={`og${seed}-${index}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={`hsl(${hue} 28% 30%)`} /><stop offset="1" stopColor={`hsl(${(hue + 40) % 360} 22% 14%)`} /></linearGradient></defs>
+          <rect width="96" height="66" fill={`url(#og${seed}-${index})`} />
+          <rect x={x0} y={y0} width={w} height={h} fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.75)" strokeWidth="1.5" />
+          <g stroke="rgba(255,255,255,.5)" strokeWidth="1">{lines}</g>
+          <path d={`M${x0} ${y0 + h} L${x0 + w} ${y0}`} stroke="rgba(255,255,255,.18)" strokeWidth="6" />
+        </svg>
+      )}
+      <b>{String(index + 1).padStart(2, "0")}</b>
+    </i>
+  );
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidePanelOpen, setSidePanelOpen] = useState(false);
@@ -609,7 +640,13 @@ function App() {
                 <div className="detail-columns">
                   <div className="detail-options">
                     <span className="mini-label">PRODUCT OPTIONS</span>
-                    <div className="option-list">{selectedCategory.options.map((option, i) => <span key={option}><b>{String(i + 1).padStart(2, "0")}</b>{option}</span>)}</div>
+                    <div className="option-list">{selectedCategory.options.map((option, i) => (
+                      <button type="button" className="option-card" key={option} style={{ animationDelay: `${i * 45}ms` }} onClick={() => { setDetailOpen(false); setEnquiryCategory(selectedCategory.title); }} aria-label={`Enquire about ${option}`}>
+                        <OptionThumb option={option} index={i} seed={categories.indexOf(selectedCategory)} />
+                        <span>{option}</span>
+                        <ArrowUpRight size={16} />
+                      </button>
+                    ))}</div>
                   </div>
                   <div className="detail-notes">
                     <div><span className="mini-label">TYPICAL APPLICATIONS</span><p>{selectedCategory.use}</p></div>
